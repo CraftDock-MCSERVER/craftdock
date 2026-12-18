@@ -73,14 +73,24 @@ export function navigation(socket: Socket) {
 
 // The authentication routing order must be the first load. These routing orders cannot be changed without authorization
 import "../routers/auth_router";
+import "../routers/backup_router";
+import "../routers/diagnostics_router";
 import "../routers/environment_router";
 import "../routers/file_router";
+import "../routers/frp_router";
 import "../routers/info_router";
 import "../routers/instance_event_router";
 import "../routers/Instance_router";
+import "../routers/instance_ops_router";
 import "../routers/java_manager_router";
+import "../routers/log_router";
+import "../routers/mods_market_router";
+import "../routers/msl_router";
 import "../routers/passport_router";
+import "../routers/rcon_router";
 import "../routers/schedule_router";
+import "../routers/settings_router";
 import "../routers/stream_router";
+import "../routers/world_router";
 
 logger.info($t("TXT_CODE_router.initComplete"));

@@ -314,7 +314,7 @@ export class ModService {
     };
   }
 
-  public async toggleMod(instanceUuid: string, fileName: string): Promise<void> {
+  public async toggleMod(instanceUuid: string, fileName: string, folder?: string): Promise<void> {
     const instance = InstanceSubsystem.getInstance(instanceUuid)!;
     const cwd = instance.absoluteCwdPath();
     const fileManager = new FileManager(
@@ -324,14 +324,20 @@ export class ModService {
     if (!fileManager.checkPath(fileName)) throw new Error("Invalid file name");
     const rootDir = fileManager.toAbsolutePath(".");
 
-    const possibleDirs = ["mods", "plugins", "Mods", "Plugins"];
     let filePath = "";
-
-    for (const dirName of possibleDirs) {
-      const p = path.join(rootDir, dirName, fileName);
-      if (await fs.pathExists(p)) {
-        filePath = p;
-        break;
+    if (folder) {
+      const relative = path.join(String(folder), fileName);
+      if (!fileManager.checkPath(relative)) throw new Error("Invalid file name");
+      const candidate = path.join(rootDir, relative);
+      if (await fs.pathExists(candidate)) filePath = candidate;
+    } else {
+      const possibleDirs = ["mods", "plugins", "Mods", "Plugins"];
+      for (const dirName of possibleDirs) {
+        const p = path.join(rootDir, dirName, fileName);
+        if (await fs.pathExists(p)) {
+          filePath = p;
+          break;
+        }
       }
     }
 
@@ -349,7 +355,7 @@ export class ModService {
     await fs.rename(filePath, newPath);
   }
 
-  public async deleteMod(instanceUuid: string, fileName: string): Promise<void> {
+  public async deleteMod(instanceUuid: string, fileName: string, folder?: string): Promise<void> {
     const instance = InstanceSubsystem.getInstance(instanceUuid)!;
     const cwd = instance.absoluteCwdPath();
     const fileManager = new FileManager(
@@ -359,14 +365,20 @@ export class ModService {
     if (!fileManager.checkPath(fileName)) throw new Error("Invalid file name");
     const rootDir = fileManager.toAbsolutePath(".");
 
-    const possibleDirs = ["mods", "plugins", "Mods", "Plugins"];
     let filePath = "";
-
-    for (const dirName of possibleDirs) {
-      const p = path.join(rootDir, dirName, fileName);
-      if (await fs.pathExists(p)) {
-        filePath = p;
-        break;
+    if (folder) {
+      const relative = path.join(String(folder), fileName);
+      if (!fileManager.checkPath(relative)) throw new Error("Invalid file name");
+      const candidate = path.join(rootDir, relative);
+      if (await fs.pathExists(candidate)) filePath = candidate;
+    } else {
+      const possibleDirs = ["mods", "plugins", "Mods", "Plugins"];
+      for (const dirName of possibleDirs) {
+        const p = path.join(rootDir, dirName, fileName);
+        if (await fs.pathExists(p)) {
+          filePath = p;
+          break;
+        }
       }
     }
 

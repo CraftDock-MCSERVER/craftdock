@@ -19,7 +19,7 @@
       "@languages/*": [
         "../languages/*"
       ],
-      "@server-core-mananger/craftdock-common": [
+      "@craftdock-mcserver/craftdock-common": [
         "../common/src/index.ts"
       ],
       "fs-extra": [

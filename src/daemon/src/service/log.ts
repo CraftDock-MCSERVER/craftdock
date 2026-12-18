@@ -1,7 +1,7 @@
 import fs from "fs-extra";
 import * as log4js from "log4js";
 import path from "path";
-import { systemInfo } from "@server-core-mananger/craftdock-common";
+import { systemInfo } from "@craftdock-mcserver/craftdock-common";
 import { $t } from "../i18n";
 
 const LOG_DIR = "logs";
@@ -90,8 +90,11 @@ log4js.configure({
   categories: {
     default: {
       // The TUI owns the terminal: any console output would overwrite the
-      // blessed screen, so logs go to file only.
-      appenders: process.env.MCSM_TUI === "1" ? ["app"] : ["out", "app"],
+      // blessed screen, so logs go to file only. `--web` keeps stdout.
+      appenders:
+        process.env.MCSM_TUI === "1" && process.env.CRAFTDOCK_WEB !== "1"
+          ? ["app"]
+          : ["out", "app"],
       level: "info"
     },
     sysinfo: {

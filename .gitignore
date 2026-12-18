@@ -7,3 +7,4 @@
 /src/common/dist/
 /src/daemon/production/
 *.log
+.trae-html-share-packages/

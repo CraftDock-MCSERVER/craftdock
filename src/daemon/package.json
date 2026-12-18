@@ -7,18 +7,18 @@
     "build": "webpack --config webpack.config.js",
     "build:tui": "webpack --config tui.webpack.config.js && node scripts/copy-tui-assets.js"
   },
-  "homepage": "https://github.com/Server-Core-Mananger/craftdock",
+  "homepage": "https://github.com/CraftDock-MCSERVER/craftdock",
   "author": "mmm, OrangeArc655743, OrangeArtc0915",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Server-Core-Mananger/craftdock"
+    "url": "https://github.com/CraftDock-MCSERVER/craftdock"
   },
   "_moduleAliases": {
     "@languages": "../languages"
   },
   "optionalDependencies": {
-    "@server-core-mananger/craftdock-common": "file:../common"
+    "@craftdock-mcserver/craftdock-common": "file:../common"
   },
   "dependencies": {
     "@koa/router": "^10.0.0",

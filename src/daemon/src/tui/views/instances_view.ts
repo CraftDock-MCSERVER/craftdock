@@ -3,7 +3,7 @@ import path from "path";
 import Instance from "../../entity/instance/instance";
 import { globalConfiguration } from "../../entity/config";
 import { BaseView, type AppLike } from "../base";
-import { blessed, c, headerLine, menuNumber, PAL, padDisplay, truncateDisplay, type UiKey } from "../ui";
+import { blessed, c, displayWidth, dot, headerLine, PAL, padDisplay, pill, plain, truncateDisplay, type UiKey } from "../ui";
 import { formatBytes, formatDuration, statusColor, statusText, typeLabel } from "../format";
 import { t } from "../lang";
 import { instanceService } from "../service/instance_service";
@@ -69,8 +69,7 @@ export class InstancesView extends BaseView {
     const instances = this.instances();
     if (this.cursor >= instances.length) this.cursor = Math.max(0, instances.length - 1);
     const width = this.contentWidth(120);
-    const labelWidth = Math.max(20, Math.min(34, Math.floor(width * 0.34)));
-    const rows = Math.max(1, this.contentHeight(20) - 2);
+    const rows = Math.max(1, Math.floor((this.contentHeight(20) - 2) / 2));
     if (this.cursor < this.offset) this.offset = this.cursor;
     if (this.cursor >= this.offset + rows) this.offset = this.cursor - rows + 1;
     this.offset = Math.max(0, Math.min(this.offset, Math.max(0, instances.length - rows)));
@@ -83,7 +82,7 @@ export class InstancesView extends BaseView {
     } else {
       const visible = instances.slice(this.offset, this.offset + rows);
       visible.forEach((instance, i) =>
-        this.appendRow(lines, instance, this.offset + i, labelWidth, width)
+        this.appendCard(lines, instance, this.offset + i, width - 4)
       );
     }
     this.box.setContent(lines.join("\n"));
@@ -103,12 +102,14 @@ export class InstancesView extends BaseView {
     this.app.ui.render();
   }
 
-  private appendRow(lines: string[], instance: Instance, index: number, labelWidth: number, width: number) {
+  /** Two-line card: identity + state on top, live metrics below. */
+  private appendCard(lines: string[], instance: Instance, index: number, inner: number) {
     const active = index === this.cursor;
     const status = instance.status();
     const color = statusColor(status);
     const stats = instanceService.getStats(instance.instanceUuid);
     const install = instanceService.getInstallProgress(instance.instanceUuid);
+    const alert = instanceService.getAlert(instance.instanceUuid);
     const players = instance.info?.mcPingOnline
       ? `${instance.info.currentPlayers}/${instance.info.maxPlayers}`
       : "-";
@@ -121,30 +122,46 @@ export class InstancesView extends BaseView {
 
     const badge = install
       ? install.phase === "download"
-        ? `↓ ${install.percentage}%`
-        : `⟳ ${t("inst.phase.extract")}`
-      : `● ${statusText(status)}`;
-    const alert = instanceService.getAlert(instance.instanceUuid);
-    const desc = install
-      ? `${badge}  ·  ${install.speed > 0 ? `${(install.speed / 1024 / 1024).toFixed(1)} MB/s` : "-"}  ·  ${
-          install.elapsed
-        }s`
-      : `${alert ? "⚠ " : ""}${badge}  ·  ${typeLabel(instance.config.type)}  ·  :${instance.config.basePort || "-"}  ·  ${t(
-          "common.players"
-        )} ${players}  ·  CPU ${cpu}%  ·  ${t("common.mem")} ${memory}  ·  ${uptime}`;
-    // Keep every row inside the terminal width, otherwise blessed wraps the
-    // line and the columns below it look broken.
-    const descWidth = Math.max(12, width - 4 - (labelWidth + 8));
-    const descText = truncateDisplay(desc, descWidth);
+        ? pill(`↓ ${install.percentage}%`, PAL.cyan)
+        : pill(`⟳ ${t("inst.phase.extract")}`, PAL.cyan)
+      : pill(statusText(status), color);
+    const port = pill(`:${instance.config.basePort || "-"}`, PAL.muted);
 
-    const marker = active ? c(PAL.accent, "❯") : " ";
-    const number = c(active ? PAL.accent : PAL.dim, menuNumber(index));
-    const name = active
-      ? c(PAL.bright, padDisplay(truncateDisplay(instance.config.nickname, labelWidth), labelWidth))
-      : c(PAL.text, padDisplay(truncateDisplay(instance.config.nickname, labelWidth), labelWidth));
-    const descColor = install ? PAL.cyan : color;
-    const row = `${marker} ${number} ${name} ${c(descColor, descText)}`;
-    lines.push(active ? `{${PAL.selectBg}-bg}${padDisplay(row, width - 4)}{/}` : row);
+    const marker = active ? c(PAL.accent, "▌") : c(PAL.dim, " ");
+    const dotColor = install ? PAL.cyan : color;
+    const prefix = `${marker} ${dot(dotColor)} `;
+    const baseWidth = displayWidth(plain(prefix));
+    const rightPlain = displayWidth(plain(badge)) + 1 + displayWidth(plain(port));
+    const nameMax = Math.max(6, inner - baseWidth - rightPlain - 2);
+    const name = truncateDisplay(instance.config.nickname, nameMax);
+    let head = prefix + c(active ? PAL.bright : PAL.text, `{bold}${name}{/bold}`);
+    const gap = Math.max(1, inner - baseWidth - displayWidth(name) - rightPlain);
+    head += " ".repeat(gap) + badge + " " + port;
+
+    const metaParts = install
+      ? [
+          install.speed > 0 ? `${(install.speed / 1024 / 1024).toFixed(1)} MB/s` : "-",
+          `${install.elapsed}s`
+        ]
+      : [
+          typeLabel(instance.config.type),
+          `${t("common.players")} ${players}`,
+          `CPU ${cpu}%`,
+          `${t("common.mem")} ${memory}`,
+          uptime
+        ];
+    let desc = `   ${c(PAL.dim, metaParts.join("  ·  "))}`;
+    if (alert) desc = `   ${c(PAL.red, "⚠ " + truncateDisplay(alert.line, inner - 8))}`;
+
+    const headLine = padDisplay(head, inner);
+    const descLine = padDisplay(desc, inner);
+    if (active) {
+      lines.push(`{${PAL.selectBg}-bg}${headLine}{/}`);
+      lines.push(`{${PAL.selectBg}-bg}${descLine}{/}`);
+    } else {
+      lines.push(headLine);
+      lines.push(descLine);
+    }
   }
 
   onTick() {
@@ -258,7 +275,8 @@ export class InstancesView extends BaseView {
       this.move(1);
       return;
     }
-    const index = this.offset + row - 2;
+    // The box starts two rows below the view root; each card takes two rows.
+    const index = this.offset + Math.floor((row - 2) / 2);
     if (index < 0 || index >= count) return;
     if (this.cursor === index) {
       this.openDetail();

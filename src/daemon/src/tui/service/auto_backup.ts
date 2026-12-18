@@ -90,6 +90,9 @@ class AutoBackupService {
   }
 
   async tick() {
+    // The browser panel edits the same JSON; re-read it every tick so schedules
+    // changed from the web take effect without a restart.
+    this.loaded = false;
     this.load();
     for (const [instanceUuid, config] of Object.entries(this.data)) {
       if (!config || config.intervalHours <= 0 || this.busy.has(instanceUuid)) continue;

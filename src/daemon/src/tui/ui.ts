@@ -51,6 +51,37 @@ export function bold(text: string | number): string {
   return `{bold}${text}{/bold}`;
 }
 
+/** Inline status chip with its own background (used by the card layout). */
+export function pill(label: string, fg: string = PAL.text, bg: string = PAL.panelAlt): string {
+  return `{${bg}-bg}{${fg}-fg} ${label} {/}`;
+}
+
+/** Small colored status dot. */
+export function dot(color: string = PAL.green): string {
+  return c(color, "●");
+}
+
+/** Section caption used inside card pages. */
+export function sectionCaption(text: string): string {
+  return c(PAL.dim, text);
+}
+
+const SECTION_ICONS: Record<string, string> = {
+  instances: "▤",
+  java: "☕",
+  backups: "⛁",
+  settings: "⚙",
+  logs: "≡",
+  diagnostics: "✚",
+  webpanel: "◈",
+  about: "ⓘ"
+};
+
+/** Glyph used for a section in the sidebar and overview cards. */
+export function sectionIcon(key: string, fallback = "•"): string {
+  return SECTION_ICONS[key] ?? fallback;
+}
+
 /** Visible width of a string, CJK-aware (terminal cells). */
 export function displayWidth(text: string): number {
   let width = 0;
@@ -207,7 +238,8 @@ export function headerLine(
 ): string {
   const breadcrumb = options.breadcrumb ? c(PAL.dim, options.breadcrumb + "  ›  ") : "";
   const titleText = truncateDisplay(options.title, Math.max(8, width - 24));
-  const title = breadcrumb + c(PAL.bright, escapeTags(titleText));
+  // A slim accent bar gives every page a card-header feel without a full border.
+  const title = breadcrumb + c(PAL.accent, "▌ ") + c(PAL.bright, bold(escapeTags(titleText)));
   const titleWidth = displayWidth(plain(title));
   // English meta strings are longer than the Chinese ones: clip them instead
   // of letting the header wrap over the rule below it.
@@ -233,7 +265,7 @@ export function createPageHeader(
     right: 0,
     height: 1,
     tags: true,
-    style: { bg: PAL.bg, fg: PAL.text },
+    style: { bg: PAL.panel, fg: PAL.text },
     padding: { left: 2, right: 2 }
   });
   header.setContent(headerLine(width - 4, options));

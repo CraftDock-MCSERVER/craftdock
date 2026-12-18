@@ -1,14 +1,15 @@
 import fs from "fs-extra";
 import iconv from "iconv-lite";
-import { ProcessWrapper } from "@server-core-mananger/craftdock-common";
+import { ProcessWrapper } from "@craftdock-mcserver/craftdock-common";
 import StreamZip from "node-stream-zip";
 import os from "os";
 import path from "path";
-import { compress, decompress, listArchiveEntries } from "../common/compress";
+import { listArchiveEntries } from "../common/compress";
 import { globalConfiguration } from "../entity/config";
 import { $t, i18next } from "../i18n";
 import { normalizedJoin } from "../tools/filepath";
 import { resolveRealPath } from "../tools/path_link_check";
+import { extractArchive, zipEntries } from "../tui/service/zip_service";
 
 const ERROR_MSG_01 = $t("TXT_CODE_system_file.illegalAccess");
 const ERROR_PATH_NOT_FOUND = $t("TXT_CODE_96281410");
@@ -260,8 +261,7 @@ export default class FileManager {
     await fs.move(targetPath, destPath);
   }
 
-  async unzip(sourceZip: string, destDir: string, code?: string) {
-    if (!code) code = this.fileCode;
+  async unzip(sourceZip: string, destDir: string, _code?: string) {
     if (!this.check(sourceZip) || !this.checkPath(destDir)) throw new Error(ERROR_MSG_01);
     this.zipFileCheck(this.toAbsolutePath(sourceZip));
     const absSource = this.toAbsolutePath(sourceZip);
@@ -270,7 +270,10 @@ export default class FileManager {
     const hasZipSlip = await this.hasZipSlip(absSource, absDest);
     if (hasZipSlip) throw new Error(ERROR_MSG_01);
 
-    return await decompress(absSource, absDest, code);
+    // Use the bundled extractor (node-stream-zip + embedded 7zr) instead of the
+    // optional file_zip helper, which is not shipped with CraftDock.
+    await extractArchive(absSource, absDest);
+    return true;
   }
 
   private async hasZipSlip(absSource: string, absDest: string): Promise<boolean> {
@@ -311,25 +314,24 @@ export default class FileManager {
     return false;
   }
 
-  async zip(sourceZip: string, files: string[], code?: string) {
-    if (!code) code = this.fileCode;
+  async zip(sourceZip: string, files: string[], _code?: string) {
     if (!this.checkPath(sourceZip)) throw new Error(ERROR_MSG_01);
     const MAX_ZIP_GB = globalConfiguration.config.maxZipFileSize;
     const MAX_TOTAL_FIELS_SIZE = 1024 * 1024 * 1024 * MAX_ZIP_GB;
     const sourceZipPath = this.toAbsolutePath(sourceZip);
-    const filesPath = [];
     let totalSize = 0;
     for (const iterator of files) {
       try {
         if (this.check(iterator)) {
-          filesPath.push(this.toAbsolutePath(iterator));
           totalSize += fs.statSync(this.toAbsolutePath(iterator))?.size;
         }
       } catch (error: any) {}
     }
     if (totalSize > MAX_TOTAL_FIELS_SIZE)
       throw new Error($t("TXT_CODE_system_file.unzipLimit", { max: MAX_ZIP_GB }));
-    return await compress(sourceZipPath, filesPath, code);
+    // Pure-JS archiver + embedded 7zr; the external file_zip helper is optional.
+    await zipEntries(this.toAbsolutePath("."), files, sourceZipPath);
+    return true;
   }
 
   async edit(target: string, data?: string) {

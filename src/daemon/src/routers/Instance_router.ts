@@ -7,7 +7,7 @@ import * as protocol from "../service/protocol";
 import { routerApp } from "../service/router";
 import InstanceSubsystem from "../service/system_instance";
 
-import { arrayUnique, toNumber } from "@server-core-mananger/craftdock-common";
+import { arrayUnique, toNumber } from "@craftdock-mcserver/craftdock-common";
 import ProcessInfoCommand from "../entity/commands/process_info";
 import { ProcessConfig } from "../entity/instance/process_config";
 import { TaskCenter } from "../service/async_task_service";
@@ -30,6 +30,11 @@ routerApp.use((event, ctx, data, next) => {
   if (event === "instance/asynchronous") return next();
   if (event === "instance/query_asynchronous") return next();
   if (event === "instance/stop_asynchronous") return next();
+  // Global helpers that operate on all instances instead of a single one.
+  if (event === "instance/port_plan") return next();
+  if (event === "instance/port_apply") return next();
+  if (event === "instance/import") return next();
+  if (event === "instance/install_progress") return next();
   if (event.startsWith("instance")) {
     if (data.instanceUuids) return next();
     const instanceUuid = data.instanceUuid;
@@ -635,9 +640,9 @@ routerApp.on("instance/mods/list", async (ctx, data) => {
 });
 
 routerApp.on("instance/mods/toggle", async (ctx, data) => {
-  const { instanceUuid, fileName } = data;
+  const { instanceUuid, fileName, folder } = data;
   try {
-    await modService.toggleMod(instanceUuid, fileName);
+    await modService.toggleMod(instanceUuid, fileName, folder ? String(folder) : undefined);
     protocol.response(ctx, true);
   } catch (err: any) {
     protocol.responseError(ctx, err);
@@ -645,9 +650,9 @@ routerApp.on("instance/mods/toggle", async (ctx, data) => {
 });
 
 routerApp.on("instance/mods/delete", async (ctx, data) => {
-  const { instanceUuid, fileName } = data;
+  const { instanceUuid, fileName, folder } = data;
   try {
-    await modService.deleteMod(instanceUuid, fileName);
+    await modService.deleteMod(instanceUuid, fileName, folder ? String(folder) : undefined);
     protocol.response(ctx, true);
   } catch (err: any) {
     protocol.responseError(ctx, err, { disablePrint: true });

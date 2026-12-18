@@ -144,6 +144,11 @@ export class EditorView extends BaseView {
     return this.mode === "insert";
   }
 
+  /** The editor uses Left/Right to move the text cursor in every mode. */
+  get capturesArrows(): boolean {
+    return true;
+  }
+
   protected build() {
     const name = instanceService.get(this.instanceUuid)?.config.nickname ?? "";
     this.page(this.title, t("editor.subtitle"), name || undefined);

@@ -1,2 +1,2 @@
-import { StorageSubsystem } from "@server-core-mananger/craftdock-common";
+import { StorageSubsystem } from "@craftdock-mcserver/craftdock-common";
 export default new StorageSubsystem();

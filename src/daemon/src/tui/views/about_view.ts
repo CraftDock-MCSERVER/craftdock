@@ -1,5 +1,9 @@
+import { systemInfo } from "@craftdock-mcserver/craftdock-common";
+import InstanceSubsystem from "../../service/system_instance";
+import javaManager from "../../service/java_manager";
 import { BaseView, type AppLike } from "../base";
 import { blessed, c, displayWidth, padDisplay, PAL, truncateDisplay, type UiKey } from "../ui";
+import { formatBytes } from "../format";
 import { openExternal } from "../service/browser";
 import { t } from "../lang";
 
@@ -14,9 +18,19 @@ interface ProjectLink {
 /** Projects CraftDock is built on or takes inspiration from. */
 const LINKS: ProjectLink[] = [
   {
+    nameKey: "about.github",
+    usageKey: "about.github.usage",
+    url: "https://github.com/CraftDock-MCSERVER/craftdock"
+  },
+  {
+    nameKey: "about.website",
+    usageKey: "about.site.usage",
+    url: SITE
+  },
+  {
     nameKey: "about.link.mcsm",
     usageKey: "about.link.mcsm.usage",
-    url: "https://github.com/Server-Core-Mananger/craftdock"
+    url: "https://github.com/MCSManager/MCSManager"
   },
   {
     nameKey: "about.link.pty",
@@ -189,16 +203,39 @@ export class AboutView extends BaseView {
       lines.push(line);
     };
 
-    push(c(PAL.accent, "CraftDock"));
+    push(`${c(PAL.accent, "◆")} ${c(PAL.bright, "{bold}CraftDock{/bold}")}`);
     for (const part of wrapPlain(t("about.tagline"), width)) {
       push(c(PAL.muted, part));
     }
     push("");
-    push(`${c(PAL.dim, t("about.author"))}      ${c(PAL.bright, "mmm")}`);
-    const website = t("about.website");
-    for (const part of wrapPlain(`${website}      ${SITE}`, width)) {
-      const text = part.startsWith(website) ? part : `  ${part.trim()}`;
-      push(c(PAL.cyan, text), SITE);
+    push(c(PAL.dim, t("about.info")));
+    const kv = (label: string, value: string) =>
+      push(`${c(PAL.dim, padDisplay(label, 12))}${value}`);
+    kv(t("about.version"), `${c(PAL.bright, `v${__CRAFTDOCK_VERSION__}`)}`);
+    kv(t("about.author"), c(PAL.bright, "mmm, OrangeArc655743, OrangeArtc0915"));
+    kv(t("about.license"), c(PAL.muted, t("about.licenseValue")));
+    push("");
+    push(c(PAL.dim, t("about.stats")));
+    const sys = systemInfo();
+    const instances = InstanceSubsystem.getInstances();
+    const running = instances.filter((instance) => instance.status() === 3).length;
+    const memUsed = Math.max(0, sys.totalmem - sys.freemem);
+    kv(t("about.platform"), c(PAL.muted, `${process.platform} ${process.arch}`));
+    kv(t("about.node"), c(PAL.muted, process.version));
+    kv(
+      t("about.instances"),
+      `${c(PAL.bright, String(instances.length))} ${c(PAL.dim, "·")} ${c(
+        PAL.green,
+        String(running)
+      )} ${c(PAL.dim, t("common.running"))}`
+    );
+    kv(t("about.java"), c(PAL.bright, String(javaManager.list().length)));
+    kv(t("about.memory"), c(PAL.yellow, `${formatBytes(memUsed)} / ${formatBytes(sys.totalmem)}`));
+    for (const part of wrapPlain(
+      `${t("about.dataDir")}  ${InstanceSubsystem.getInstanceDataDir()}`,
+      width
+    )) {
+      push(c(PAL.dim, part));
     }
     push("");
     push(c(PAL.dim, t("about.projects")));

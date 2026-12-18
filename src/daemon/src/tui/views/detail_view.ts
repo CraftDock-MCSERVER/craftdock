@@ -2,7 +2,7 @@ import Instance from "../../entity/instance/instance";
 import fs from "fs-extra";
 import path from "path";
 import { BaseView, type AppLike } from "../base";
-import { blessed, c, displayWidth, menuNumber, PAL, truncateDisplay, type UiKey } from "../ui";
+import { blessed, c, displayWidth, menuNumber, PAL, padDisplay, pill, truncateDisplay, type UiKey } from "../ui";
 import { formatBytes, formatDuration, statusColor, statusText, typeLabel } from "../format";
 import { t } from "../lang";
 import { instanceService } from "../service/instance_service";
@@ -45,9 +45,10 @@ export class DetailView extends BaseView {
   }
 
   protected build() {
+    this.page(t("detail.title"), instanceService.get(this.instanceUuid)?.config.nickname ?? "");
     this.box = blessed.box({
       parent: this.root,
-      top: 0,
+      top: 2,
       left: 0,
       right: 0,
       bottom: 0,
@@ -180,41 +181,46 @@ export class DetailView extends BaseView {
     const memory = stats ? formatBytes(stats.memory) : "-";
 
     this.app.ui.screen.title = `CraftDock · ${config.nickname}`;
+    this.updatePage(t("detail.title"), config.nickname);
 
     const width = this.contentWidth(120);
+    const inner = Math.max(20, width - 4);
     const labelWidth = Math.max(18, Math.min(30, Math.floor(width * 0.3)));
-    const descWidth = Math.max(10, width - 4 - (labelWidth + 6));
+    const descWidth = Math.max(10, inner - labelWidth - 6);
     const entries = this.entries();
     if (this.cursor >= entries.length) this.cursor = entries.length - 1;
 
     const badge = install
       ? install.phase === "download"
-        ? `↓ ${install.percentage}%`
-        : t("inst.phase.extract")
-      : `● ${statusText(status)}`;
-    const lines: string[] = [];
-    lines.push(c(PAL.dim, t("detail.label.instance")) + "  " + c(PAL.bright, config.nickname) + "    " + c(install ? PAL.cyan : color, badge));
-    lines.push(
-      c(
-        PAL.dim,
-        `${typeLabel(config.type)}  ·  ${t("common.port")} ${config.basePort || "-"}  ·  ${t("common.uptime")} ${uptime}  ·  CPU ${cpu}%  ·  ${t(
-          "common.mem"
-        )} ${memory}`
-      )
-    );
+        ? pill(`↓ ${install.percentage}%`, PAL.cyan)
+        : pill(`⟳ ${t("inst.phase.extract")}`, PAL.cyan)
+      : pill(statusText(status), color);
     const alert = instanceService.getAlert(this.instanceUuid);
+    const lines: string[] = [];
+    lines.push(
+      `${c(PAL.accent, "▌")} ${c(PAL.bright, `{bold}${truncateDisplay(instance.config.nickname, inner - 20)}{/bold}`)}  ${badge}`
+    );
+    lines.push(
+      [
+        pill(typeLabel(config.type), PAL.muted),
+        pill(`:${config.basePort || "-"}`, PAL.muted),
+        pill(`${t("common.uptime")} ${uptime}`, PAL.muted),
+        pill(`CPU ${cpu}%`, PAL.yellow),
+        pill(`${t("common.mem")} ${memory}`, PAL.cyan)
+      ].join(" ")
+    );
     lines.push(
       c(PAL.dim, `ID ${instance.instanceUuid}`) +
         (alert
           ? `    ${c(PAL.red, t("detail.outAlert"))} ${c(
               PAL.muted,
-              truncateDisplay(alert.line, Math.max(10, width - 60))
+              truncateDisplay(alert.line, Math.max(10, inner - 60))
             )}`
           : "")
     );
     lines.push("");
-    // The menu starts at row 4; keep the cursor visible on small windows.
-    const totalRows = Math.max(1, this.contentHeight(20) - 4);
+    // Three status lines + one blank line precede the menu rows.
+    const totalRows = Math.max(1, this.contentHeight(20) - 6);
     const showIndicator = entries.length > totalRows;
     const rows = Math.max(1, totalRows - (showIndicator ? 2 : 0));
     if (this.cursor < this.offset) this.offset = this.cursor;
@@ -224,16 +230,15 @@ export class DetailView extends BaseView {
     visible.forEach((entry, i) => {
       const index = this.offset + i;
       const active = index === this.cursor;
-      const marker = active ? c(PAL.accent, "❯") : " ";
+      const marker = active ? c(PAL.accent, "▌") : c(PAL.dim, " ");
       const number = entry.number ?? (index < 9 ? menuNumber(index) : " ");
       const label = active ? c(PAL.bright, entry.label) : c(PAL.text, entry.label);
       const pad = Math.max(2, labelWidth - displayWidth(entry.label));
-      lines.push(
-        `${marker} ${c(active ? PAL.accent : PAL.dim, number)} ${label}${" ".repeat(pad)}${c(
-          PAL.dim,
-          truncateDisplay(entry.desc, descWidth)
-        )}`
-      );
+      let row = `${marker} ${c(active ? PAL.accent : PAL.dim, number)} ${label}${" ".repeat(
+        pad
+      )}${c(active ? PAL.muted : PAL.dim, truncateDisplay(entry.desc, descWidth))}`;
+      row = padDisplay(row, inner);
+      lines.push(active ? `{${PAL.selectBg}-bg}${row}{/}` : row);
     });
     if (showIndicator) {
       lines.push("");
@@ -397,8 +402,8 @@ export class DetailView extends BaseView {
       this.refresh();
       return;
     }
-    // Three status lines + one blank line precede the menu rows.
-    const index = this.offset + row - 4;
+    // Page header (2) + three status lines + one blank line precede the menu.
+    const index = this.offset + row - 6;
     if (index < 0 || index >= entries.length) return;
     this.cursor = index;
     this.refresh();

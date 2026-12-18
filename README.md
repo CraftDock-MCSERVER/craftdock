@@ -2,8 +2,8 @@
   <h1>CraftDock</h1>
   <p><strong>Minecraft 服务器管理器，专为 Windows Server Core 设计：下载、启动、备份、内网穿透，一个终端界面搞定。</strong></p>
   <p>
-    <a href="https://github.com/Server-Core-Mananger/craftdock/stargazers"><img src="https://img.shields.io/github/stars/Server-Core-Mananger/craftdock?style=flat-square&color=e3b341" alt="stars"></a>
-    <a href="https://github.com/Server-Core-Mananger/craftdock/blob/main/src/LICENSE"><img src="https://img.shields.io/github/license/Server-Core-Mananger/craftdock?style=flat-square" alt="license"></a>
+    <a href="https://github.com/CraftDock-MCSERVER/craftdock/stargazers"><img src="https://img.shields.io/github/stars/CraftDock-MCSERVER/craftdock?style=flat-square&color=e3b341" alt="stars"></a>
+    <a href="https://github.com/CraftDock-MCSERVER/craftdock/blob/main/src/LICENSE"><img src="https://img.shields.io/github/license/CraftDock-MCSERVER/craftdock?style=flat-square" alt="license"></a>
     <img src="https://img.shields.io/badge/runtime-Node.js-339933?style=flat-square" alt="nodejs">
     <img src="https://img.shields.io/badge/platform-Windows%20Server%20Core-0078d4?style=flat-square" alt="platform">
   </p>
@@ -56,13 +56,8 @@ start-craftdock.bat
 
 ## 许可
 
-Apache-2.0，版权归 mmm、OrangeArc655743、OrangeArtc0915。完整文本见 [LICENSE](https://github.com/Server-Core-Mananger/craftdock/blob/main/src/LICENSE)。
+Apache-2.0，版权归 mmm、OrangeArc655743、OrangeArtc0915。完整文本见 [LICENSE](https://github.com/CraftDock-MCSERVER/craftdock/blob/main/src/LICENSE)。
 
-## 相关项目
-
-- [Server-core-manager](https://github.com/Server-Core-Mananger/Server-core-manager)：Server Core 图形化管理工具
-- [scterm](https://github.com/Server-Core-Mananger/scterm)：终端多路复用
-- [Textm](https://github.com/Server-Core-Mananger/Textm)：文本 / Word / Excel 编辑器
-- [TuiMonitor](https://github.com/Server-Core-Mananger/TuiMonitor)：`scm-top` 资源监控
+## 官网
 
 官网与文档：<https://server-core-mananger.github.io/projects/craftdock/>

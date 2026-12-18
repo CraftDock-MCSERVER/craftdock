@@ -1,6 +1,6 @@
 import { ILifeCycleTask } from "../../instance/life_cycle";
 import Instance from "../../instance/instance";
-import { MCServerStatus } from "@server-core-mananger/craftdock-common";
+import { MCServerStatus } from "@craftdock-mcserver/craftdock-common";
 
 // When the instance is running, continue to check the expiration time
 export default class PingMinecraftServerTask implements ILifeCycleTask {

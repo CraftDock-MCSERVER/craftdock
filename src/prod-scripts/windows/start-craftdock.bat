@@ -20,6 +20,7 @@ if not exist "craftdock.exe" (
 echo  CraftDock  -  original terminal server manager inspired by MCSManager
 echo  Author: mmm
 echo  Site: https://server-core-mananger.github.io/projects/craftdock/
+echo  F6: start / stop the browser panel
 echo.
 
 rem Enlarge the console so the layout has enough rows/columns (best effort).

@@ -52,6 +52,13 @@ if exist "%BASE_DIR%daemon\dist" rd /s /q "%BASE_DIR%daemon\dist"
 
 copy "%BASE_DIR%prod-scripts\windows\start-craftdock.bat" "%BASE_DIR%production-code\start-craftdock.bat" >nul
 
+REM Browser panel static files (no build step: plain ES modules + CSS).
+if exist "%BASE_DIR%web\index.html" (
+    xcopy "%BASE_DIR%web" "%BASE_DIR%production-code\web\" /E /I /H /Y >nul
+) else (
+    echo WARNING: "%BASE_DIR%web" not found; the browser panel will not be bundled.
+)
+
 REM The release version comes from ./package.json so the archive name can never
 REM drift from the version shown inside the program.
 for /f "usebackq delims=" %%v in (`node -p "require('./package.json').version"`) do set CRAFTDOCK_VERSION=%%v

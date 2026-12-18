@@ -23,12 +23,14 @@ import { applyTheme } from "./theme";
 import { instanceService } from "./service/instance_service";
 import { opsLog } from "./service/ops_log";
 import { autoBackupService } from "./service/auto_backup";
+import { startWebPanel, stopWebPanel } from "../service/web_panel";
 import { InstancesView } from "./views/instances_view";
 import { JavaView } from "./views/java_view";
 import { BackupsView } from "./views/backups_view";
 import { SettingsView } from "./views/settings_view";
 import { LogsView } from "./views/logs_view";
 import { DiagnosticsView } from "./views/diagnostics_view";
+import { WebPanelView } from "./views/web_panel_view";
 import { AboutView } from "./views/about_view";
 
 function fatal(message: string) {
@@ -145,6 +147,11 @@ function bootstrap() {
     return;
   }
 
+  if (process.argv.includes("--web")) {
+    void runWebMode();
+    return;
+  }
+
   if (!process.stdout.isTTY) {
     fatal(
       "CraftDock must run in an interactive terminal (cmd.exe / PowerShell / Windows Terminal)."
@@ -210,6 +217,13 @@ function bootstrap() {
       factory: () => new DiagnosticsView(app!)
     },
     {
+      key: "webpanel",
+      labelKey: "nav.webPanel",
+      icon: "W",
+      descKey: "desc.webPanel",
+      factory: () => new WebPanelView(app!)
+    },
+    {
       key: "about",
       labelKey: "nav.about",
       icon: "A",
@@ -263,6 +277,35 @@ function bootstrap() {
   }
 
   logger.info(`[TUI] Started, ${InstanceSubsystem.getInstances().length} instance(s) loaded.`);
+}
+
+/** Headless mode: `craftdock.exe --web` serves only the browser panel. */
+async function runWebMode() {
+  initCore();
+  autoBackupService.init((message, level) => {
+    if (level === "error") logger.warn(message);
+    else logger.info(message);
+  });
+  const info = await startWebPanel();
+  if (!info) {
+    // eslint-disable-next-line no-console
+    console.error(
+      "[WEB] The browser panel could not start. Check that the configured port is free " +
+        "and that ./web/index.html exists."
+    );
+    process.exit(1);
+  }
+  process.on("SIGINT", () => void quitWebMode());
+  process.on("SIGTERM", () => void quitWebMode());
+}
+
+let webQuitting = false;
+async function quitWebMode() {
+  if (webQuitting) return;
+  webQuitting = true;
+  logger.info("[WEB] Shutting down...");
+  await stopWebPanel().catch(() => undefined);
+  process.exit(0);
 }
 
 bootstrap();

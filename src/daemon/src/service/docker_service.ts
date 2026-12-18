@@ -1,7 +1,7 @@
 import Docker from "dockerode";
 import http from "http";
 import https from "https";
-import { normalizeDockerPlatform } from "@server-core-mananger/craftdock-common";
+import { normalizeDockerPlatform } from "@craftdock-mcserver/craftdock-common";
 import { Readable } from "node:stream";
 import os from "os";
 

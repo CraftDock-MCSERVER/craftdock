@@ -7,6 +7,8 @@ export interface IView {
   /** True while the page itself consumes typed characters (editor insert mode,
    *  terminal input). Global single-character shortcuts must not steal keys. */
   readonly acceptsText?: boolean;
+  /** True when the page uses Left/Right for its own cursor movement. */
+  readonly capturesArrows?: boolean;
   mount(parent: unknown): void;
   focusMain?(): void;
   onKey?(ch: string, key: UiKey): void;
@@ -47,16 +49,14 @@ export abstract class BaseView implements IView {
   protected abstract build(): void;
 
   mount(parent: unknown) {
-    // The app draws a highlighted frame around section pages. blessed runs
-    // with autoPadding disabled, so the view body must inset itself by one
-    // cell; otherwise it would paint over the frame.
-    const inset = this.app.framed ? 1 : 0;
+    // Card layout: the content area has no frame, so the view fills it edge to
+    // edge and draws its own card-style header inside.
     this.root = blessed.box({
       parent: parent as any,
-      top: inset,
-      left: inset,
-      right: inset,
-      bottom: inset,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
       style: { bg: PAL.bg }
     });
     this.build();

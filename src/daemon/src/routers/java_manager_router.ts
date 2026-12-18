@@ -12,9 +12,19 @@ import * as protocol from "../service/protocol";
 import { routerApp } from "../service/router";
 import FileManager from "../service/system_file";
 import instanceManager from "../service/system_instance";
+import { javaService } from "../tui/service/java_service";
 
 routerApp.on("java_manager/list", async (ctx) => {
   protocol.response(ctx, javaManager.list());
+});
+
+// Scan well-known install locations and register the runtimes found.
+routerApp.on("java_manager/scan", async (ctx) => {
+  try {
+    protocol.response(ctx, await javaService.scanSystem());
+  } catch (error: any) {
+    protocol.responseError(ctx, error);
+  }
 });
 
 routerApp.on("java_manager/add", async (ctx, data) => {

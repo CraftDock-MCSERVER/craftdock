@@ -38,6 +38,31 @@ export interface ThemeDef {
 
 export const THEMES: ThemeDef[] = [
   {
+    id: "craftdock",
+    label: "theme.craftdock",
+    palette: {
+      bg: "#0f172a",
+      panel: "#111c33",
+      panelAlt: "#1e293b",
+      border: "#2b3a55",
+      borderFocus: "#2dd4bf",
+      text: "#e2e8f0",
+      bright: "#f8fafc",
+      muted: "#94a3b8",
+      dim: "#64748b",
+      accent: "#2dd4bf",
+      accent2: "#a3e635",
+      selectBg: "#134e4a",
+      selectFg: "#f0fdfa",
+      green: "#4ade80",
+      yellow: "#fbbf24",
+      orange: "#fb923c",
+      red: "#f87171",
+      cyan: "#22d3ee",
+      magenta: "#c084fc"
+    }
+  },
+  {
     id: "night",
     label: "theme.night",
     palette: {
@@ -289,7 +314,7 @@ export const THEMES: ThemeDef[] = [
   }
 ];
 
-export const DEFAULT_THEME = THEMES[0].id;
+export const DEFAULT_THEME = "craftdock";
 
 /** Live palette. Mutated in place by `applyTheme()`. */
 export const PAL: Palette = { ...THEMES[0].palette };

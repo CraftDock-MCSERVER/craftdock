@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0f17" />
+    <title>CraftDock · Web Panel</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Login -->
+    <section id="login" class="login" hidden>
+      <div class="login__card">
+        <div class="brand">
+          <div class="brand__mark">CD</div>
+          <div>
+            <h1 class="brand__title">CraftDock</h1>
+            <p class="brand__sub" data-i18n="login.sub">Minecraft 服务端终端管理器 · 网页面板</p>
+          </div>
+        </div>
+        <label class="field">
+          <span class="field__label" data-i18n="login.keyLabel">访问密钥（daemon key）</span>
+          <input id="loginKey" class="input" type="password" autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="check" style="justify-content: space-between">
+          <span data-i18n="login.remember">记住本机密钥</span>
+          <span id="loginRememberSwitch"></span>
+        </div>
+        <button id="loginBtn" class="btn btn--primary btn--block">
+          <span class="btn__label" data-i18n="login.connect">连接面板</span>
+        </button>
+        <p id="loginError" class="form-error" hidden></p>
+        <p class="login__hint" data-i18n="login.hint">
+          密钥位于程序目录 data/Config/global.json 的 key 字段。
+        </p>
+      </div>
+    </section>
+
+    <!-- App shell -->
+    <div id="app" class="app" hidden>
+      <header class="topbar">
+        <div class="topbar__brand">
+          <div class="topbar__name">CraftDock</div>
+          <span class="topbar__version" id="appVersion"></span>
+        </div>
+        <div class="topbar__stats" id="topStats"></div>
+        <div class="topbar__actions">
+          <span id="themeSwitch" title="Theme"></span>
+          <button id="logoutBtn" class="icon-btn" title="Logout" aria-label="Logout">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="nav">
+          <a class="nav__item" href="#/" data-route="instances">
+            <span class="nav__icon">▦</span><span data-i18n="nav.instances">实例</span>
+          </a>
+          <a class="nav__item" href="#/backups" data-route="backups">
+            <span class="nav__icon">◫</span><span data-i18n="nav.backups">备份</span>
+          </a>
+          <a class="nav__item" href="#/java" data-route="java">
+            <span class="nav__icon">J</span><span data-i18n="nav.java">Java</span>
+          </a>
+          <a class="nav__item" href="#/logs" data-route="logs">
+            <span class="nav__icon">≣</span><span data-i18n="nav.logs">日志</span>
+          </a>
+          <a class="nav__item" href="#/diagnostics" data-route="diagnostics">
+            <span class="nav__icon">◎</span><span data-i18n="nav.diagnostics">诊断</span>
+          </a>
+          <a class="nav__item" href="#/settings" data-route="settings">
+            <span class="nav__icon">⚙</span><span data-i18n="nav.settings">设置</span>
+          </a>
+          <a class="nav__item" href="#/about" data-route="about">
+            <span class="nav__icon">ⓘ</span><span data-i18n="nav.about">关于</span>
+          </a>
+          <div class="nav__spacer"></div>
+          <div class="nav__hint" data-i18n="nav.hint">CraftDock 2.0 · Web Panel</div>
+        </aside>
+        <main id="view" class="view"></main>
+      </div>
+    </div>
+
+    <div id="toasts" class="toasts"></div>
+    <div id="modalRoot"></div>
+
+    <script src="vendor/socket.io.min.js"></script>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

@@ -1,27 +1,25 @@
+import { systemInfo } from "@craftdock-mcserver/craftdock-common";
 import Instance from "../../entity/instance/instance";
 import { BaseView, type AppLike } from "../base";
-import { blessed, c, displayWidth, escapeTags, menuNumber, PAL, truncateDisplay, type UiKey } from "../ui";
+import { blessed, c, displayWidth, dot, PAL, padDisplay, pill, plain, sectionCaption, truncateDisplay, type UiKey } from "../ui";
+import { formatBytes, formatDuration } from "../format";
 import { t } from "../lang";
 import { instanceService } from "../service/instance_service";
 import javaManager from "../../service/java_manager";
 import type { SectionDef } from "../app";
 
-interface MenuItem {
-  label: string;
-  desc: string;
-  run: () => void;
-}
+/** Rows the overview occupies before the live instance cards. */
+const LIST_TOP = 3;
+const CARD_HEIGHT = 2;
 
 /**
- * Main menu in the MCT layout: a single list of numbered entries with a short
- * description on the right, navigated with the arrow keys.
+ * Overview page in the card layout. Section switching lives exclusively in the
+ * navigation rail, so this page only shows live status and running instances.
  */
 export class MenuView extends BaseView {
   private box: any;
-  private cursor = 0;
-  private offset = 0;
 
-  constructor(app: AppLike, private readonly sections: SectionDef[]) {
+  constructor(app: AppLike, _sections: SectionDef[]) {
     super(app);
   }
 
@@ -34,9 +32,10 @@ export class MenuView extends BaseView {
   }
 
   protected build() {
+    this.page(t("menu.title"), t("menu.subtitle"));
     this.box = blessed.box({
       parent: this.root,
-      top: 0,
+      top: 2,
       left: 0,
       right: 0,
       bottom: 0,
@@ -48,109 +47,98 @@ export class MenuView extends BaseView {
     this.refresh();
   }
 
-  private items(): MenuItem[] {
-    const instances = instanceService.list();
-    const running = instances.filter((instance) => instance.status() === Instance.STATUS_RUNNING).length;
-    const result: MenuItem[] = this.sections.map((section) => {
-      let desc = section.descKey ? t(section.descKey) : "";
-      if (section.key === "instances") {
-        desc = t("menu.instancesDesc", { n: instances.length, running });
-      }
-      if (section.key === "java") desc = t("menu.javaDesc", { n: javaManager.list().length });
-      return {
-        label: t(section.labelKey),
-        desc,
-        run: () => this.app.openSection(section.key)
-      };
-    });
-    result.push({
-      label: t("menu.quit"),
-      desc: "Ctrl+C",
-      run: () => this.app.quit()
-    });
-    return result;
+  private rowsPerPage(): number {
+    const available = Math.max(1, this.contentHeight(20) - 2 - LIST_TOP);
+    return Math.max(1, Math.floor(available / CARD_HEIGHT));
   }
 
   refresh() {
     if (!this.box) return;
-    const items = this.items();
-    if (this.cursor >= items.length) this.cursor = items.length - 1;
     const width = this.contentWidth(120);
-    const labelWidth = Math.max(18, Math.min(30, Math.floor(width * 0.3)));
-    const descWidth = Math.max(10, width - 4 - (labelWidth + 6));
-    const rows = Math.max(1, this.contentHeight(20) - 2);
-    if (this.cursor < this.offset) this.offset = this.cursor;
-    if (this.cursor >= this.offset + rows) this.offset = this.cursor - rows + 1;
-    this.offset = Math.max(0, Math.min(this.offset, Math.max(0, items.length - rows)));
+    const inner = Math.max(20, width - 4);
+    const rows = this.rowsPerPage();
 
-    let header = c(PAL.dim, t("menu.title"));
-    if (items.length > rows) {
-      header += c(
-        PAL.dim,
-        `   ${this.offset + 1}-${Math.min(items.length, this.offset + rows)}/${items.length}`
-      );
+    const instances = instanceService.list();
+    const running = instances.filter((instance) => instance.status() === Instance.STATUS_RUNNING);
+    const info = systemInfo();
+    const memUsed = Math.max(0, info.totalmem - info.freemem);
+    const downloads = instanceService.getActiveInstalls().length;
+    const javaCount = javaManager.list().length;
+
+    const stats = [
+      pill(`${t("common.instance")} ${instances.length}`, PAL.bright),
+      pill(`${t("common.running")} ${running.length}`, running.length ? PAL.green : PAL.muted),
+      pill(`CPU ${Math.round(info.cpuUsage * 100)}%`, PAL.yellow),
+      pill(`${t("common.mem")} ${formatBytes(memUsed)}`, PAL.cyan),
+      pill(`Java ${javaCount}`, PAL.magenta)
+    ];
+    if (downloads) stats.push(pill(`↓ ${downloads}`, PAL.cyan));
+    while (stats.length > 1 && this.statsWidth(stats) > inner) stats.pop();
+
+    const lines: string[] = [stats.join(" "), ""];
+    lines.push(sectionCaption(t("menu.runningInstances")));
+    if (!running.length) {
+      lines.push("");
+      lines.push(c(PAL.dim, truncateDisplay(t("menu.noRunning"), inner)));
+    } else {
+      running.slice(0, rows).forEach((instance) => this.appendCard(lines, instance, inner));
     }
+    lines.push("");
+    lines.push(c(PAL.dim, `← ${t("menu.navHint")}`));
 
-    const lines: string[] = [header, ""];
-    items.slice(this.offset, this.offset + rows).forEach((item, i) => {
-      const index = this.offset + i;
-      const active = index === this.cursor;
-      const pad = Math.max(2, labelWidth - displayWidth(item.label));
-      lines.push(
-        `${c(PAL.accent, active ? "❯ " : "  ")}` +
-          `${c(active ? PAL.accent : PAL.dim, `${menuNumber(index)} `)}` +
-          `${c(active ? PAL.bright : PAL.text, escapeTags(item.label))}` +
-          " ".repeat(pad) +
-          c(PAL.dim, truncateDisplay(item.desc, descWidth))
-      );
-    });
     this.box.setContent(lines.join("\n"));
+
+    const meta = [
+      t("inst.meta.total", { n: instances.length }),
+      t("inst.meta.running", { n: running.length })
+    ];
+    this.updatePage(t("menu.title"), meta.join("  ·  "));
     this.app.ui.render();
+  }
+
+  private statsWidth(stats: string[]): number {
+    return stats.reduce(
+      (total, chip, index) => total + displayWidth(plain(chip)) + (index ? 1 : 0),
+      0
+    );
+  }
+
+  /** Read-only two-line card for a running instance. */
+  private appendCard(lines: string[], instance: Instance, inner: number) {
+    const stats = instanceService.getStats(instance.instanceUuid);
+    const cpu = stats ? Math.round(stats.cpu) : 0;
+    const memory = stats ? formatBytes(stats.memory) : "-";
+    const uptime =
+      instance.startTimestamp > 0
+        ? formatDuration((Date.now() - instance.startTimestamp) / 1000)
+        : "-";
+    const badge = pill(`:${instance.config.basePort || "-"}`, PAL.muted);
+    const badgeWidth = displayWidth(plain(badge));
+    const name = truncateDisplay(instance.config.nickname, Math.max(8, inner - badgeWidth - 10));
+    const dotPrefix = `${c(PAL.green, dot())} `;
+    const prefixWidth = displayWidth(plain(dotPrefix));
+    const gap = Math.max(1, inner - prefixWidth - displayWidth(name) - badgeWidth - 1);
+    const head = `${dotPrefix}${c(PAL.bright, `{bold}${name}{/bold}`)}${" ".repeat(gap)}${badge}`;
+    const desc = `   ${c(
+      PAL.dim,
+      `CPU ${cpu}%  ·  ${t("common.mem")} ${memory}  ·  ${uptime}`
+    )}`;
+    lines.push(padDisplay(head, inner));
+    lines.push(padDisplay(desc, inner));
   }
 
   onTick() {
     this.refresh();
   }
 
-  onKey(ch: string, key: UiKey) {
-    const items = this.items();
-    if (key.name === "up") {
-      this.cursor = (this.cursor - 1 + items.length) % items.length;
-      this.refresh();
-      return;
-    }
-    if (key.name === "down") {
-      this.cursor = (this.cursor + 1) % items.length;
-      this.refresh();
-      return;
-    }
-    if (key.name === "enter" || key.name === "return") {
-      items[this.cursor]?.run();
-      return;
-    }
+  onKey(_ch: string, key: UiKey) {
     if (key.name === "escape") {
       this.app.quit();
       return;
     }
   }
 
-  onMouse(row: number, _col: number, action: "click" | "wheelup" | "wheeldown") {
-    const items = this.items();
-    if (!items.length) return;
-    if (action === "wheelup") {
-      this.cursor = (this.cursor - 1 + items.length) % items.length;
-      this.refresh();
-      return;
-    }
-    if (action === "wheeldown") {
-      this.cursor = (this.cursor + 1) % items.length;
-      this.refresh();
-      return;
-    }
-    const index = this.offset + row - 2;
-    if (index < 0 || index >= items.length) return;
-    this.cursor = index;
-    this.refresh();
-    items[index].run();
+  onMouse() {
+    // Section switching is handled by the navigation rail.
   }
 }

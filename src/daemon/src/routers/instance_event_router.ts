@@ -6,22 +6,28 @@ import InstanceSubsystem from "../service/system_instance";
 import fs from "fs-extra";
 const MAX_LOG_SIZE = 512;
 
+// In TUI mode the TUI instance service persists the same files (and keeps its
+// own ring buffer), so this module only forwards stdout in that process.
+const ownsInstanceLogs = process.env.MCSM_TUI !== "1";
+
 // buffer
 const buffer = new Map<string, string>();
-setInterval(() => {
-  buffer.forEach((buf, instanceUuid) => {
-    if (!buf || !instanceUuid) return;
-    const logFilePath = path.join(InstanceSubsystem.LOG_DIR, `${instanceUuid}.log`);
-    if (!fs.existsSync(InstanceSubsystem.LOG_DIR)) fs.mkdirsSync(InstanceSubsystem.LOG_DIR);
-    try {
-      const fileInfo = fs.statSync(logFilePath);
-      if (fileInfo && fileInfo.size > 1024 * MAX_LOG_SIZE) fs.removeSync(logFilePath);
-    } catch (err: any) {}
-    fs.writeFile(logFilePath, buf, { encoding: "utf-8", flag: "a" }, () => {
-      buffer.set(instanceUuid, "");
+if (ownsInstanceLogs) {
+  setInterval(() => {
+    buffer.forEach((buf, instanceUuid) => {
+      if (!buf || !instanceUuid) return;
+      const logFilePath = path.join(InstanceSubsystem.LOG_DIR, `${instanceUuid}.log`);
+      if (!fs.existsSync(InstanceSubsystem.LOG_DIR)) fs.mkdirsSync(InstanceSubsystem.LOG_DIR);
+      try {
+        const fileInfo = fs.statSync(logFilePath);
+        if (fileInfo && fileInfo.size > 1024 * MAX_LOG_SIZE) fs.removeSync(logFilePath);
+      } catch (err: any) {}
+      fs.writeFile(logFilePath, buf, { encoding: "utf-8", flag: "a" }, () => {
+        buffer.set(instanceUuid, "");
+      });
     });
-  });
-}, 500);
+  }, 500);
+}
 
 // output stream record to buffer
 async function outputLog(instanceUuid: string, text: string) {
@@ -40,9 +46,11 @@ InstanceSubsystem.on("data", (instanceUuid: string, text: string) => {
     });
   });
   // Append the output to the log file
-  outputLog(instanceUuid, text)
-    .then(() => {})
-    .catch(() => {});
+  if (ownsInstanceLogs) {
+    outputLog(instanceUuid, text)
+      .then(() => {})
+      .catch(() => {});
+  }
 });
 
 // instance exit event

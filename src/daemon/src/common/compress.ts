@@ -1,7 +1,7 @@
 import { spawn } from "child_process";
 import fs from "fs-extra";
 import { t } from "i18next";
-import { ProcessWrapper } from "@server-core-mananger/craftdock-common";
+import { ProcessWrapper } from "@craftdock-mcserver/craftdock-common";
 import path from "path";
 import { GOLANG_ZIP_PATH, SEVEN_ZIP_PATH, ZIP_TIMEOUT_SECONDS } from "../const";
 import { $t } from "../i18n";

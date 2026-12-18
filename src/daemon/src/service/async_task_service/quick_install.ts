@@ -61,7 +61,17 @@ export class QuickInstallTask extends AsyncTask {
 
     this.taskId = `${QuickInstallTask.TYPE}-${this.instance.instanceUuid}-${v4()}`;
     this.type = QuickInstallTask.TYPE;
-    this.extName = path.extname(this.targetLink ?? "") || ".zip";
+    // Some mirrors return extension-less jar URLs (MSL fabric ends with "/jar").
+    // Treat a bare "jar" path as a jar so it is not mistaken for a zip archive
+    // and extracted into the instance directory.
+    try {
+      const base = new URL(this.targetLink ?? "").pathname.split("/").pop() ?? "";
+      this.extName = path.extname(base);
+      if (!this.extName && /^jar$/i.test(base)) this.extName = ".jar";
+    } catch (error) {
+      this.extName = "";
+    }
+    this.extName = this.extName || ".zip";
   }
 
   private async download() {

@@ -1,5 +1,5 @@
 {
-  "name": "@server-core-mananger/craftdock-common",
+  "name": "@craftdock-mcserver/craftdock-common",
   "version": "1.2.0",
   "description": "CraftDock common layer",
   "main": "dist/index.js",
@@ -10,12 +10,12 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "homepage": "https://github.com/Server-Core-Mananger/craftdock",
+  "homepage": "https://github.com/CraftDock-MCSERVER/craftdock",
   "author": "mmm, OrangeArc655743, OrangeArtc0915",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Server-Core-Mananger/craftdock"
+    "url": "https://github.com/CraftDock-MCSERVER/craftdock"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json",
