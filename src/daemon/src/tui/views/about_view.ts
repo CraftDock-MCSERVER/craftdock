@@ -7,7 +7,7 @@ import { formatBytes } from "../format";
 import { openExternal } from "../service/browser";
 import { t } from "../lang";
 
-const SITE = "https://server-core-mananger.github.io/projects/craftdock/";
+const SITE = "https://craftdock-mcserver.github.io/";
 
 interface ProjectLink {
   nameKey: string;

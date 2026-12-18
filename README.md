@@ -60,4 +60,4 @@ Apache-2.0，版权归 mmm、OrangeArc655743、OrangeArtc0915。完整文本见 
 
 ## 官网
 
-官网与文档：<https://server-core-mananger.github.io/projects/craftdock/>
+官网与文档：<https://craftdock-mcserver.github.io/>

@@ -19,7 +19,7 @@ if not exist "craftdock.exe" (
 
 echo  CraftDock  -  original terminal server manager inspired by MCSManager
 echo  Author: mmm
-echo  Site: https://server-core-mananger.github.io/projects/craftdock/
+echo  Site: https://craftdock-mcserver.github.io/
 echo  F6: start / stop the browser panel
 echo.
 

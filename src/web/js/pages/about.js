@@ -5,7 +5,7 @@ const LINKS = [
   {
     name: "CraftDock",
     desc: L("项目主页与文档", "Project home and documentation"),
-    url: "https://server-core-mananger.github.io/projects/craftdock/"
+    url: "https://craftdock-mcserver.github.io/"
   },
   {
     name: "GitHub",
@@ -169,8 +169,8 @@ export function renderAbout(ctx) {
           L("官网", "Website"),
           h(
             "a",
-            { href: "https://server-core-mananger.github.io/projects/craftdock/", target: "_blank", rel: "noreferrer" },
-            "server-core-mananger.github.io/projects/craftdock"
+            { href: "https://craftdock-mcserver.github.io/", target: "_blank", rel: "noreferrer" },
+            "craftdock-mcserver.github.io"
           )
         ),
         kvRow(
